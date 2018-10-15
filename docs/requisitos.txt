@@ -1,0 +1,26 @@
+RF01 - Criar uma struct para armazenar os dados da requisição.
+
+RF02 - Testar conexão com WIFI.
+  RN01 - Tentar conexão 3 vezes. depois das 3 tentativas, chamar uma função
+    no loop que aguarda mais 10 segundos para reiniciar as tentativas de conexão
+    Ao conectar, o sistema deve desempilhar as structs e fazer os requests.
+
+RF03 - Testar conexão com servidor.
+  RN02 - Tentar enviar o request, caso o status seja 0, ele armazena os dados do request
+    em um struct em uma pilha de dados;
+      ex: typedef struct tagSTACK { T t; } STACK;
+
+RF04 - Armazenar uma forma de identificar a estação que está sendo utilizada
+  RN03 - Utilizar GUID do c# para armazenar e identifir a estação.
+
+RF05 - Armazenar os dados no cartão.
+  RN04 - Armazenar os dados com formato do GUID do c#.
+
+RF06 - Extrair informações do cartão(card).
+  RN05 - Quando extrair os dados, é preciso concatenar com os dados armazenados na estação.
+
+RF07 - Enviar requisição com os dados da estação e do cartão.
+  RN06 - Extrair os dados da estação(GUID) e cartão(GUID) e concatenar
+  e formatar no formato de dados json para enviar a requisição ao servidor. 
+    Atualizando a localização atual do cartão(tag).
+  
