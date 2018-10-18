@@ -1,17 +1,3 @@
-#include <Arduino.h>
-
-#include <MFRC522.h>
-#include <SPI.h>
-#include <Wire.h>
-#include <LiquidCrystal_I2C.h>
-
-#include "FastLED.h"
-
-// libs for Wifi and Http requests
-#include <ESP8266WiFi.h>
-#include <WiFiClient.h>
-#include "RestClient.h"
-
 #define FASTLED_ESP8266_RAW_PIN_ORDER
 #define LED_PIN D3
 #define NUM_LEDS 1
@@ -19,6 +5,22 @@
 #define RST_PIN D0 // Configurable, see typical pin layout above
 #define SS_PIN D8  // Configurable, see typical pin layout above
 #define BUZZ_PIN D0
+
+#include <Arduino.h>
+
+#include <MFRC522.h>
+#include <SPI.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+#include <FastLED.h>
+
+// libs for Wifi and Http requests
+#include <ESP8266WiFi.h>
+#include <WiFiClient.h>
+#include "RestClient.h"
+
+#define OK 200 // status http 200 ok
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);   // Create MFRC522 instance
 LiquidCrystal_I2C lcd(0x27, 16, 2); // set the LCD address to 0x27 for a 16 chars and 2 line display
@@ -35,9 +37,17 @@ WiFiClient wifi;
 RestClient http = RestClient(host);
 String response = "";
 
+typedef struct tagHTTP
+{
+  char *path;   // url da api
+  char *body;   // corpo da requisição
+  char *cardId; // uid do cartão(tag)
+} HTTP_REQUEST;
+
+HTTP_REQUEST req;
+
 void testRequest()
 {
-
   http.setContentType("application/json");
 
   const char *body =
@@ -57,6 +67,31 @@ void testRequest()
   response = "";
 }
 
+void checkStatus(int status)
+{
+  if (status == OK)
+  {
+    Serial.println("Response: " + response);
+  }
+  else
+  {
+    Serial.println("Response status: " + String(status));
+    Serial.println("Response error: " + response);
+  }
+}
+
+void makeRequest(tagHTTP *request)
+{
+  http.setContentType("application/json");
+
+  int status = http.put(
+      request->path,
+      request->body,
+      &response);
+
+  checkStatus(status);
+}
+
 void setup()
 {
   Serial.begin(9600); // Initialize serial communications with the PC
@@ -71,7 +106,7 @@ void setup()
   lcd.setCursor(0, 1);
   lcd.print("> Connecting...");
 
-  led[0] = CRGB(255, 127, 0);
+  led[0] = CRGB(255, 0, 0);
   FastLED.show();
 
   WiFi.begin(ssid, password);
@@ -81,7 +116,6 @@ void setup()
   {
     delay(500);
     Serial.print(".");
-
   }
   Serial.println();
 
@@ -93,15 +127,18 @@ void setup()
   tone(BUZZ_PIN, 3000, 250);
 
   // testar conexão com servidor
-  if(!wifi.connect("rfidapi.azurewebsites.nett", port))
-    Serial.println("Sem conexão com servidor :(");
-  else
-    Serial.println("Servidor conectado com sucesso");
+  // if (!wifi.connect(host, port))
+  //   Serial.println("Sem conexão com servidor :(");
+  // else
+  //   Serial.println("Servidor conectado com sucesso");
 
   led[0] = CRGB(0, 0, 255);
   FastLED.show();
 
   Serial.println(F("Read personal data on a MIFARE PICC:")); //shows in serial that it is ready to read
+
+  req.path = "/api/v1/tags";
+  req.body = "{\"IdEstacao\": \"46EB6B58-5D01-486B-B507-7FE01B2AB122\", \"IdTag\": \"B879B285-9CEA-4169-A63D-9FEED291E575\" }";
 }
 
 void loop()
@@ -142,7 +179,7 @@ void loop()
     tone(BUZZ_PIN, 1000, 250);
     delay(250);
     tone(BUZZ_PIN, 3000, 250);
-    testRequest();
+    makeRequest(&req);
     delay(1000);
   }
   else
@@ -153,6 +190,7 @@ void loop()
     tone(BUZZ_PIN, 700, 1000);
     delay(1000);
   }
+  
   led[0] = CRGB(0, 0, 255);
   FastLED.show();
   lcd.setCursor(0, 1);
