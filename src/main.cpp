@@ -1,47 +1,5 @@
-#define FASTLED_ESP8266_RAW_PIN_ORDER
-#define LED_PIN D3
-#define NUM_LEDS 1
-#define COLOR_ORDER RGB
-#define RST_PIN D0 // Configurable, see typical pin layout above
-#define SS_PIN D8  // Configurable, see typical pin layout above
-#define BUZZ_PIN D0
-
-#define BUFFER_SIZE 18
-
 #include <Arduino.h>
-
-#include <MFRC522.h>
-#include <SPI.h>
-#include <Wire.h>
-#include <LiquidCrystal_I2C.h>
-
-#include <FastLED.h>
-
-// libs for Wifi and Http requests
-#include <ESP8266WiFi.h>
-#include <WiFiClient.h>
-#include "RestClient.h"
-
-#define OK 200 // status http 200 ok
-
-MFRC522 mfrc522(SS_PIN, RST_PIN);   // Create MFRC522 instance
-MFRC522::Uid * uid;                 // tag ID
-MFRC522::StatusCode status;         // status of operations
-MFRC522::MIFARE_Key key;            // key to access sector
-
-LiquidCrystal_I2C lcd(0x27, 16, 2); // set the LCD address to 0x27 for a 16 chars and 2 line display
-CRGB led[NUM_LEDS];
-
-const char *ssid = "Placasexpress-Vivo";
-const char *password = "awdrgy#1";
-
-const char *host = "rfidapi.azurewebsites.net";
-const uint16_t port = 80;
-
-WiFiClient wifi;
-
-RestClient http = RestClient(host);
-String response = "";
+#include "deps.h"
 
 void readBytesFromBlock(byte blockAddr, byte * bufferGuid) {
   byte buffer[BUFFER_SIZE];
@@ -114,6 +72,7 @@ String getTagGuid() {
 void checkStatus(int status) {
   if (status == OK)
   {
+    Serial.println("Response status: " + String(status));
     Serial.println("Response: " + response);
     led[0] = CRGB(0, 255, 0);
     FastLED.show();
@@ -160,14 +119,12 @@ void setup() {
   mfrc522.PCD_Init(); // Init MFRC522 card
   FastLED.addLeds<NEOPIXEL, LED_PIN>(led, NUM_LEDS);
 
-  playMusicTone();
-
   lcd.init();
   lcd.backlight();
   lcd.setCursor(0, 0);
-  lcd.print("> NodeMCU RFID");
+  lcd.print("[-] R F I D ");
   lcd.setCursor(0, 1);
-  lcd.print("> Connecting...");
+  lcd.print("[-] Connecting...");
 
   led[0] = CRGB(255, 0, 0);
   FastLED.show();
@@ -186,7 +143,7 @@ void setup() {
   Serial.println(WiFi.localIP());
 
   lcd.setCursor(0, 1);
-  lcd.print("> Connected     ");
+  lcd.print("[-] Connected     ");
   tone(BUZZ_PIN, 3000, 250);
 
   // testar conexão com servidor
@@ -243,6 +200,6 @@ void loop() {
   led[0] = CRGB(0, 0, 255);
   FastLED.show();
   lcd.setCursor(0, 1);
-  lcd.print("> Ready         ");
+  lcd.print("[-] Ready         ");
   delay(100);
 }
