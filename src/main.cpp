@@ -6,6 +6,8 @@
 #define SS_PIN D8  // Configurable, see typical pin layout above
 #define BUZZ_PIN D0
 
+#define BUFFER_SIZE 18
+
 #include <Arduino.h>
 
 #include <MFRC522.h>
@@ -23,6 +25,10 @@
 #define OK 200 // status http 200 ok
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);   // Create MFRC522 instance
+MFRC522::Uid * uid;                 // tag ID
+MFRC522::StatusCode status;         // status of operations
+MFRC522::MIFARE_Key key;            // key to access sector
+
 LiquidCrystal_I2C lcd(0x27, 16, 2); // set the LCD address to 0x27 for a 16 chars and 2 line display
 CRGB led[NUM_LEDS];
 
@@ -37,67 +43,124 @@ WiFiClient wifi;
 RestClient http = RestClient(host);
 String response = "";
 
-typedef struct tagHTTP
-{
-  char *path;   // url da api
-  char *body;   // corpo da requisição
-  char *cardId; // uid do cartão(tag)
-} HTTP_REQUEST;
+void readBytesFromBlock(byte blockAddr, byte * bufferGuid) {
+  byte buffer[BUFFER_SIZE];
+  byte bufferSize = sizeof(buffer);
+  byte trailerBlock = 7;
 
-HTTP_REQUEST req;
+  // get data from sector 1
+  // all authentications need to be done into 'trailerBlock' from whatever sector
+  // Auth using Key A 
+  status = mfrc522.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A,
+    trailerBlock,
+    &key,
+    uid
+  );
 
-void testRequest()
-{
-  http.setContentType("application/json");
-
-  const char *body =
-      "{\"IdEstacao\": \"46EB6B58-5D01-486B-B507-7FE01B2AB122\", \"IdTag\": \"B879B285-9CEA-4169-A63D-9FEED291E575\" }";
-
-  int status = http.put("/api/v1/tags", body, &response);
-
-  if (status == 200)
-  {
-    Serial.println("Response: " + response);
+  if(status != MFRC522::STATUS_OK) {
+    Serial.print(F("Auth fail: "));
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    return;
   }
-  else
-  {
-    Serial.println("Error. Status: " + String(status));
-    Serial.println("Response: " + response);
+
+  status = mfrc522.MIFARE_Read(
+    blockAddr,
+    buffer,
+    &bufferSize
+  );
+
+  if(status != MFRC522::STATUS_OK) {
+    Serial.print(F("Mifare read fail: "));
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    return;
   }
-  response = "";
+
+  // show data
+  for(byte i = 0; i < BUFFER_SIZE -2; i++) {
+    // Serial.print(buffer[i] < HEX ? " 0" : " ");
+    // Serial.print(String(buffer[i], HEX));
+    bufferGuid[i] = buffer[i];
+  }
+
 }
 
-void checkStatus(int status)
-{
+void extractDataFromTag(byte * buffer) {
+  readBytesFromBlock(6, buffer);
+  readBytesFromBlock(5, &buffer[16]);
+  readBytesFromBlock(4, &buffer[32]);
+
+  // Halt PICC - stop reading from tag
+  mfrc522.PICC_HaltA();
+  // Stop encryption on PCD - call this function when reading is stop
+  mfrc522.PCD_StopCrypto1();
+}
+
+String getTagGuid() {
+  byte buffer[64];
+  String guid = "";
+
+  extractDataFromTag(buffer);
+
+  Serial.println(F("Tag GUID: "));
+
+  for(byte i = 0; i < 36; i++) 
+    guid.concat(char(buffer[i]));
+
+  return guid;
+}
+
+
+void checkStatus(int status) {
   if (status == OK)
   {
     Serial.println("Response: " + response);
+    led[0] = CRGB(0, 255, 0);
+    FastLED.show();
+    delay(1000);
   }
   else
   {
     Serial.println("Response status: " + String(status));
     Serial.println("Response error: " + response);
+    led[0] = CRGB(255, 0, 0);
+    FastLED.show();
+    delay(1000);
   }
+  response = "";
 }
 
-void makeRequest(tagHTTP *request)
-{
+void makeRequest(String tagGuid) {
+  const char * path = "/api/v1/tags";
+  
+  String json = "{\"IdEstacao\": \"46EB6B58-5D01-486B-B507-7FE01B2AB122\", \"IdTag\": \"";
+  json.concat(tagGuid);
+  json.concat("\"}");
+  
+  Serial.println("Json->" + json);
+
+  char body[json.length()];
+
+  json.toCharArray(body, json.length() +1);
+
   http.setContentType("application/json");
 
   int status = http.put(
-      request->path,
-      request->body,
-      &response);
+    path,
+    body,
+    &response
+  );
 
   checkStatus(status);
 }
 
-void setup()
-{
+void setup() {
   Serial.begin(9600); // Initialize serial communications with the PC
   SPI.begin();        // Init SPI bus
   mfrc522.PCD_Init(); // Init MFRC522 card
   FastLED.addLeds<NEOPIXEL, LED_PIN>(led, NUM_LEDS);
+
+  playMusicTone();
 
   lcd.init();
   lcd.backlight();
@@ -135,14 +198,14 @@ void setup()
   led[0] = CRGB(0, 0, 255);
   FastLED.show();
 
-  Serial.println(F("Read personal data on a MIFARE PICC:")); //shows in serial that it is ready to read
+  uid = &mfrc522.uid;
+  for (byte i = 0; i < 6; i++) // default key
+    key.keyByte[i] = 0xFF;
 
-  req.path = "/api/v1/tags";
-  req.body = "{\"IdEstacao\": \"46EB6B58-5D01-486B-B507-7FE01B2AB122\", \"IdTag\": \"B879B285-9CEA-4169-A63D-9FEED291E575\" }";
+  Serial.println(F("Waiting for card: ")); //shows in serial that it is ready to read
 }
 
-void loop()
-{
+void loop() {
   // Look for new cards
   if (!mfrc522.PICC_IsNewCardPresent())
   {
@@ -171,25 +234,11 @@ void loop()
   lcd.print(content);
   Serial.println();
 
-  if (content.substring(1) == "C3 CA 5A 24") //change UID of the card that you want to give access
-  {
-    Serial.println(" Access Granted ");
-    led[0] = CRGB(0, 255, 0);
-    FastLED.show();
-    tone(BUZZ_PIN, 1000, 250);
-    delay(250);
-    tone(BUZZ_PIN, 3000, 250);
-    makeRequest(&req);
-    delay(1000);
-  }
-  else
-  {
-    Serial.println(" Access Denied ");
-    led[0] = CRGB(255, 0, 0);
-    FastLED.show();
-    tone(BUZZ_PIN, 700, 1000);
-    delay(1000);
-  }
+  tone(BUZZ_PIN, 700, 1000);
+
+  makeRequest(getTagGuid());
+
+  delay(1000);
   
   led[0] = CRGB(0, 0, 255);
   FastLED.show();
