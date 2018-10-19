@@ -1,6 +1,6 @@
 // lib deps for this project
 
-#include "pins.h"
+#include "settings.h"
 
 #include <MFRC522.h>
 #include <SPI.h>

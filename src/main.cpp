@@ -68,7 +68,6 @@ String getTagGuid() {
   return guid;
 }
 
-
 void checkStatus(int status) {
   if (status == OK)
   {
@@ -78,7 +77,7 @@ void checkStatus(int status) {
     FastLED.show();
     delay(1000);
   }
-  else
+  else 
   {
     Serial.println("Response status: " + String(status));
     Serial.println("Response error: " + response);
@@ -86,6 +85,7 @@ void checkStatus(int status) {
     FastLED.show();
     delay(1000);
   }
+  
   response = "";
 }
 
@@ -197,7 +197,7 @@ void loop() {
 
   delay(1000);
   
-  led[0] = CRGB(0, 0, 255);
+  led[0] = CRGB(0, 0, 0);
   FastLED.show();
   lcd.setCursor(0, 1);
   lcd.print("[-] Ready         ");
