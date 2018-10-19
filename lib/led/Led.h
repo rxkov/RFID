@@ -1,0 +1,29 @@
+#ifndef LED_H_
+
+#define LED_H_
+
+#define FASTLED_ESP8266_RAW_PIN_ORDER
+#define COLOR_ORDER RGB
+
+#define NUM_LEDS 1
+#define LED_PIN D3
+
+#include "FastLED.h"
+
+class Led {
+  public:
+    Led(byte r, byte g, byte b);
+    void turnOn();
+    void turnOff();
+    void setColor(byte r, byte g, byte b);
+    void setColorRed();
+    void setColorGreen();
+    void setColorBlue();
+
+    CRGB _led[NUM_LEDS];
+  private:
+    byte _r, _g, _b = 0;
+
+};
+
+#endif

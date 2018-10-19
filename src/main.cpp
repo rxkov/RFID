@@ -1,88 +1,86 @@
 #include <Arduino.h>
-#include "deps.h"
+#include "settings.h"
 
-void readBytesFromBlock(byte blockAddr, byte * bufferGuid) {
-  byte buffer[BUFFER_SIZE];
-  byte bufferSize = sizeof(buffer);
-  byte trailerBlock = 7;
+// void readBytesFromBlock(byte blockAddr, byte * bufferGuid) {
+//   byte buffer[BUFFER_SIZE];
+//   byte bufferSize = sizeof(buffer);
+//   byte trailerBlock = 7;
 
-  // get data from sector 1
-  // all authentications need to be done into 'trailerBlock' from whatever sector
-  // Auth using Key A 
-  status = mfrc522.PCD_Authenticate(
-    MFRC522::PICC_CMD_MF_AUTH_KEY_A,
-    trailerBlock,
-    &key,
-    uid
-  );
+//   // get data from sector 1
+//   // all authentications need to be done into 'trailerBlock' from whatever sector
+//   // Auth using Key A 
+//   status = mfrc522.PCD_Authenticate(
+//     MFRC522::PICC_CMD_MF_AUTH_KEY_A,
+//     trailerBlock,
+//     &key,
+//     uid
+//   );
 
-  if(status != MFRC522::STATUS_OK) {
-    Serial.print(F("Auth fail: "));
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return;
-  }
+//   if(status != MFRC522::STATUS_OK) {
+//     Serial.print(F("Auth fail: "));
+//     Serial.println(mfrc522.GetStatusCodeName(status));
+//     return;
+//   }
 
-  status = mfrc522.MIFARE_Read(
-    blockAddr,
-    buffer,
-    &bufferSize
-  );
+//   status = mfrc522.MIFARE_Read(
+//     blockAddr,
+//     buffer,
+//     &bufferSize
+//   );
 
-  if(status != MFRC522::STATUS_OK) {
-    Serial.print(F("Mifare read fail: "));
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return;
-  }
+//   if(status != MFRC522::STATUS_OK) {
+//     Serial.print(F("Mifare read fail: "));
+//     Serial.println(mfrc522.GetStatusCodeName(status));
+//     return;
+//   }
 
-  // show data
-  for(byte i = 0; i < BUFFER_SIZE -2; i++) {
-    // Serial.print(buffer[i] < HEX ? " 0" : " ");
-    // Serial.print(String(buffer[i], HEX));
-    bufferGuid[i] = buffer[i];
-  }
+//   // show data
+//   for(byte i = 0; i < BUFFER_SIZE -2; i++) {
+//     // Serial.print(buffer[i] < HEX ? " 0" : " ");
+//     // Serial.print(String(buffer[i], HEX));
+//     bufferGuid[i] = buffer[i];
+//   }
 
-}
+// }
 
-void extractDataFromTag(byte * buffer) {
-  readBytesFromBlock(6, buffer);
-  readBytesFromBlock(5, &buffer[16]);
-  readBytesFromBlock(4, &buffer[32]);
+// void extractDataFromTag(byte * buffer) {
+//   readBytesFromBlock(6, buffer);
+//   readBytesFromBlock(5, &buffer[16]);
+//   readBytesFromBlock(4, &buffer[32]);
 
-  // Halt PICC - stop reading from tag
-  mfrc522.PICC_HaltA();
-  // Stop encryption on PCD - call this function when reading is stop
-  mfrc522.PCD_StopCrypto1();
-}
+//   // Halt PICC - stop reading from tag
+//   mfrc522.PICC_HaltA();
+//   // Stop encryption on PCD - call this function when reading is stop
+//   mfrc522.PCD_StopCrypto1();
+// }
 
-String getTagGuid() {
-  byte buffer[64];
-  String guid = "";
+// String getTagGuid() {
+//   byte buffer[64];
+//   String guid = "";
 
-  extractDataFromTag(buffer);
+//   extractDataFromTag(buffer);
 
-  Serial.println(F("Tag GUID: "));
+//   Serial.println(F("Tag GUID: "));
 
-  for(byte i = 0; i < 36; i++) 
-    guid.concat(char(buffer[i]));
+//   for(byte i = 0; i < 36; i++) 
+//     guid.concat(char(buffer[i]));
 
-  return guid;
-}
+//   return guid;
+// }
 
 void checkStatus(int status) {
   if (status == OK)
   {
     Serial.println("Response status: " + String(status));
     Serial.println("Response: " + response);
-    led[0] = CRGB(0, 255, 0);
-    FastLED.show();
+    led.setColorGreen();
     delay(1000);
   }
   else 
   {
     Serial.println("Response status: " + String(status));
     Serial.println("Response error: " + response);
-    led[0] = CRGB(255, 0, 0);
-    FastLED.show();
+    led.setColorRed();
     delay(1000);
   }
   
@@ -117,7 +115,7 @@ void setup() {
   Serial.begin(9600); // Initialize serial communications with the PC
   SPI.begin();        // Init SPI bus
   mfrc522.PCD_Init(); // Init MFRC522 card
-  FastLED.addLeds<NEOPIXEL, LED_PIN>(led, NUM_LEDS);
+  rfid = new RFID(&mfrc522);
 
   lcd.init();
   lcd.backlight();
@@ -126,8 +124,7 @@ void setup() {
   lcd.setCursor(0, 1);
   lcd.print("[-] Connecting...");
 
-  led[0] = CRGB(255, 0, 0);
-  FastLED.show();
+  led.turnOn();
 
   WiFi.begin(ssid, password);
   Serial.println();
@@ -152,53 +149,38 @@ void setup() {
   // else
   //   Serial.println("Servidor conectado com sucesso");
 
-  led[0] = CRGB(0, 0, 255);
-  FastLED.show();
+  led.setColorBlue();
 
-  uid = &mfrc522.uid;
-  for (byte i = 0; i < 6; i++) // default key
-    key.keyByte[i] = 0xFF;
+  // uid = &mfrc522.uid;
+  // for (byte i = 0; i < 6; i++) // default key
+  //   key.keyByte[i] = 0xFF;
 
-  Serial.println(F("Waiting for card: ")); //shows in serial that it is ready to read
+  Serial.println(F("Waiting for card: "));       //shows in serial that it is ready to read
 }
 
 void loop() {
-  // Look for new cards
-  if (!mfrc522.PICC_IsNewCardPresent())
-  {
-    return;
-  }
-  // Select one of the cards
-  if (!mfrc522.PICC_ReadCardSerial())
-  {
-    return;
-  }
+  if(!rfid->hasCardPresent()) return;
+
   //Show UID on serial monitor
   Serial.println();
   Serial.print(" UID tag :");
-  String content = "";
 
-  for (byte i = 0; i < mfrc522.uid.size; i++)
-  {
-    Serial.print(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " ");
-    Serial.print(mfrc522.uid.uidByte[i], HEX);
-    content.concat(String(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " "));
-    content.concat(String(mfrc522.uid.uidByte[i], HEX));
-  }
+  String content = rfid->getTagUID();
+  Serial.println(content);
 
   content.toUpperCase();
   lcd.setCursor(0, 1);
-  lcd.print(content);
+  // lcd.print(content);
   Serial.println();
 
   tone(BUZZ_PIN, 700, 1000);
 
-  makeRequest(getTagGuid());
+  makeRequest(rfid->getTagGUID());
 
   delay(1000);
   
-  led[0] = CRGB(0, 0, 0);
-  FastLED.show();
+  led.turnOff();
+
   lcd.setCursor(0, 1);
   lcd.print("[-] Ready         ");
   delay(100);
