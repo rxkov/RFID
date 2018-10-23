@@ -1,3 +1,5 @@
+// imperative functions for this project
+
 #include "deps.h"
 
 void readBytesFromBlock(byte blockAddr, byte * bufferGuid) {
