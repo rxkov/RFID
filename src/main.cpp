@@ -114,8 +114,8 @@ void makeRequest(String tagGuid) {
 void setup() {
   Serial.begin(9600); // Initialize serial communications with the PC
   SPI.begin();        // Init SPI bus
-  mfrc522.PCD_Init(); // Init MFRC522 card
-  rfid = new RFID(&mfrc522);
+  // mfrc522.PCD_Init(); // Init MFRC522 card
+  rfid.init();
 
   lcd.init();
   lcd.backlight();
@@ -157,15 +157,15 @@ void setup() {
 
   Serial.println(F("Waiting for card: "));       //shows in serial that it is ready to read
 }
-
+String content = "";
 void loop() {
-  if(!rfid->hasCardPresent()) return;
+  if(!rfid.hasCardPresent()) return;
 
   //Show UID on serial monitor
   Serial.println();
   Serial.print(" UID tag :");
 
-  String content = rfid->getTagUID();
+  content = rfid.getTagUID();
   Serial.println(content);
 
   content.toUpperCase();
@@ -175,7 +175,7 @@ void loop() {
 
   tone(BUZZ_PIN, 700, 1000);
 
-  makeRequest(rfid->getTagGUID());
+  // makeRequest(rfid.getTagGUID());
 
   delay(1000);
   
