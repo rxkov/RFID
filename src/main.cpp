@@ -20,7 +20,7 @@ void setup() {
   WiFi.begin(ssid, password);
   Serial.println();
   Serial.print("Connecting");
-  while (WiFi.status() != WL_CONNECTED)
+  while (!has_wifi_connection())
   {
     delay(500);
     Serial.print(".");
