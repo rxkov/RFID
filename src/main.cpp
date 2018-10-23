@@ -41,11 +41,7 @@ void setup() {
     key.keyByte[i] = 0xFF;
 
   // try requests with spiff data - TODO
-  guid_stack.push("B879B285-9CEA-4169-A63D-9FEED291E575");
-  guid_stack.push("B879B285-9CEA-4169-A63D-9FEED291E575");
-  guid_stack.push("B879B285-9CEA-4169-A63D-9FEED291E575");
-  guid_stack.push("B879B285-9CEA-4169-A63D-9FEED291E575");
-  guid_stack.push("B879B285-9CEA-4169-A63D-9FEED291E575");
+
   try_requests();
   Serial.println(F("Requests done."));
 
