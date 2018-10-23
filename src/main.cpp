@@ -47,11 +47,15 @@ void setup() {
 }
 
 void loop() {
-  if(has_wifi_connection()) {
-    try_requests();
-  }
+  if(has_wifi_connection()) try_requests();
+  
+  lcd.setCursor(0, 1);
+  lcd.print("[-] Ready         ");
+  
   // Look for new cards
   if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial()) return;
+  
+  delay(100);
   
   show_tag_uid();
 
@@ -70,7 +74,4 @@ void loop() {
 
   delay(500);
   
-  lcd.setCursor(0, 1);
-  lcd.print("[-] Ready         ");
-  delay(100);
 }

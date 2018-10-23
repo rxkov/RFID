@@ -164,6 +164,14 @@ void show_tag_uid() {
 
 bool guid_is_valid(String guid) {
   bool isValid = true;
+  byte hypens[] = {8, 13, 18, 23};
+
+  for(byte i = 0; i < 4; i++) {
+    if(guid.charAt(hypens[i]) == '-')
+      continue;
+    return !isValid;
+  }
+
   guid.replace("-", "");
   byte len = guid.length();
   const char * data = guid.c_str();
