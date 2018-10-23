@@ -1,117 +1,5 @@
 #include <Arduino.h>
-#include "deps.h"
-
-void readBytesFromBlock(byte blockAddr, byte * bufferGuid) {
-  byte buffer[BUFFER_SIZE];
-  byte bufferSize = sizeof(buffer);
-  byte trailerBlock = 7;
-
-  // get data from sector 1
-  // all authentications need to be done into 'trailerBlock' from whatever sector
-  // Auth using Key A 
-  status = mfrc522.PCD_Authenticate(
-    MFRC522::PICC_CMD_MF_AUTH_KEY_A,
-    trailerBlock,
-    &key,
-    uid
-  );
-
-  if(status != MFRC522::STATUS_OK) {
-    Serial.print(F("Auth fail: "));
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return;
-  }
-
-  status = mfrc522.MIFARE_Read(
-    blockAddr,
-    buffer,
-    &bufferSize
-  );
-
-  if(status != MFRC522::STATUS_OK) {
-    Serial.print(F("Mifare read fail: "));
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return;
-  }
-
-  // show data
-  for(byte i = 0; i < BUFFER_SIZE -2; i++) {
-    // Serial.print(buffer[i] < HEX ? " 0" : " ");
-    // Serial.print(String(buffer[i], HEX));
-    bufferGuid[i] = buffer[i];
-  }
-
-}
-
-void extractDataFromTag(byte * buffer) {
-  readBytesFromBlock(6, buffer);
-  readBytesFromBlock(5, &buffer[16]);
-  readBytesFromBlock(4, &buffer[32]);
-
-  // Halt PICC - stop reading from tag
-  mfrc522.PICC_HaltA();
-  // Stop encryption on PCD - call this function when reading is stop
-  mfrc522.PCD_StopCrypto1();
-}
-
-String getTagGuid() {
-  byte buffer[64];
-  String guid = "";
-
-  extractDataFromTag(buffer);
-
-  Serial.println(F("Tag GUID: "));
-
-  for(byte i = 0; i < 36; i++) 
-    guid.concat(char(buffer[i]));
-
-  return guid;
-}
-
-void checkStatus(int status) {
-  if (status == OK)
-  {
-    Serial.println("Response status: " + String(status));
-    Serial.println("Response: " + response);
-    led[0] = CRGB(0, 255, 0);
-    FastLED.show();
-    delay(1000);
-  }
-  else 
-  {
-    Serial.println("Response status: " + String(status));
-    Serial.println("Response error: " + response);
-    led[0] = CRGB(255, 0, 0);
-    FastLED.show();
-    delay(1000);
-  }
-  
-  response = "";
-}
-
-void makeRequest(String tagGuid) {
-  const char * path = "/api/v1/tags";
-  
-  String json = "{\"IdEstacao\": \"46EB6B58-5D01-486B-B507-7FE01B2AB122\", \"IdTag\": \"";
-  json.concat(tagGuid);
-  json.concat("\"}");
-  
-  Serial.println("Json->" + json);
-
-  char body[json.length()];
-
-  json.toCharArray(body, json.length() +1);
-
-  http.setContentType("application/json");
-
-  int status = http.put(
-    path,
-    body,
-    &response
-  );
-
-  checkStatus(status);
-}
+#include "functions.h"
 
 void setup() {
   Serial.begin(9600); // Initialize serial communications with the PC
@@ -146,12 +34,6 @@ void setup() {
   lcd.print("[-] Connected     ");
   tone(BUZZ_PIN, 3000, 250);
 
-  // testar conexão com servidor
-  // if (!wifi.connect(host, port))
-  //   Serial.println("Sem conexão com servidor :(");
-  // else
-  //   Serial.println("Servidor conectado com sucesso");
-
   led[0] = CRGB(0, 0, 255);
   FastLED.show();
 
@@ -159,43 +41,35 @@ void setup() {
   for (byte i = 0; i < 6; i++) // default key
     key.keyByte[i] = 0xFF;
 
+  // try requests with spiff data - TODO
+
   Serial.println(F("Waiting for card: ")); //shows in serial that it is ready to read
+
 }
 
 void loop() {
+  if(has_wifi_connection()) {
+    try_requests();
+  }
   // Look for new cards
-  if (!mfrc522.PICC_IsNewCardPresent())
-  {
+  if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial()) return;
+  
+  show_tag_uid();
+
+  String guid = getTagGuid();
+
+  if(!guid_is_valid(guid)) {
+    Serial.println("Invalid GUID!");
     return;
-  }
-  // Select one of the cards
-  if (!mfrc522.PICC_ReadCardSerial())
-  {
-    return;
-  }
-  //Show UID on serial monitor
-  Serial.println();
-  Serial.print(" UID tag :");
-  String content = "";
+  } 
 
-  for (byte i = 0; i < mfrc522.uid.size; i++)
-  {
-    Serial.print(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " ");
-    Serial.print(mfrc522.uid.uidByte[i], HEX);
-    content.concat(String(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " "));
-    content.concat(String(mfrc522.uid.uidByte[i], HEX));
+  if(has_wifi_connection()) {
+    make_put_request(guid);
+  } else {
+    guid_stack.push(guid);
   }
 
-  content.toUpperCase();
-  lcd.setCursor(0, 1);
-  lcd.print(content);
-  Serial.println();
-
-  tone(BUZZ_PIN, 700, 1000);
-
-  makeRequest(getTagGuid());
-
-  delay(1000);
+  delay(500);
   
   led[0] = CRGB(0, 0, 0);
   FastLED.show();

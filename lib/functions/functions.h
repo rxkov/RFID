@@ -1,0 +1,172 @@
+#include "deps.h"
+
+void readBytesFromBlock(byte blockAddr, byte * bufferGuid) {
+  byte buffer[BUFFER_SIZE];
+  byte bufferSize = sizeof(buffer);
+  byte trailerBlock = 7;
+
+  // get data from sector 1
+  // all authentications need to be done into 'trailerBlock' from whatever sector
+  // Auth using Key A 
+  status = mfrc522.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A,
+    trailerBlock,
+    &key,
+    uid
+  );
+
+  if(status != MFRC522::STATUS_OK) {
+    Serial.print(F("Auth fail: "));
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    return;
+  }
+
+  status = mfrc522.MIFARE_Read(
+    blockAddr,
+    buffer,
+    &bufferSize
+  );
+
+  if(status != MFRC522::STATUS_OK) {
+    Serial.print(F("Mifare read fail: "));
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    return;
+  }
+
+  // show data
+  for(byte i = 0; i < BUFFER_SIZE -2; i++) {
+    // Serial.print(buffer[i] < HEX ? " 0" : " ");
+    // Serial.print(String(buffer[i], HEX));
+    bufferGuid[i] = buffer[i];
+  }
+
+}
+
+void extractDataFromTag(byte * buffer) {
+  readBytesFromBlock(6, buffer);
+  delay(100);
+  readBytesFromBlock(5, &buffer[16]);
+  delay(100);
+  readBytesFromBlock(4, &buffer[32]);
+  delay(100);
+
+  // Halt PICC - stop reading from tag
+  mfrc522.PICC_HaltA();
+  // Stop encryption on PCD - call this function when reading is stop
+  mfrc522.PCD_StopCrypto1();
+}
+
+String getTagGuid() {
+  byte buffer[64];
+  String guid = "";
+
+  extractDataFromTag(buffer);
+
+  for(byte i = 0; i < 36; i++) 
+    guid.concat(char(buffer[i]));
+
+  return guid;
+}
+
+bool status_is_ok(int status) {
+  if (status == OK)
+  {
+    Serial.println("Response status: " + String(status));
+    Serial.println("Response: " + response);
+    led[0] = CRGB(0, 255, 0);
+    FastLED.show();
+    response = "";
+    return true;
+    delay(1000);
+  }
+  else 
+  {
+    Serial.println("Response status: " + String(status));
+    Serial.println("Response error: " + response);
+    led[0] = CRGB(255, 0, 0);
+    FastLED.show();
+    response = "";
+    return false;
+    delay(1000);
+  }
+  
+}
+
+bool make_put_request(String tagGuid) {
+  const char * path = "/api/v1/tags";
+  
+  String json = "{\"IdEstacao\": \"46EB6B58-5D01-486B-B507-7FE01B2AB122\", \"IdTag\": \"";
+  json.concat(tagGuid);
+  json.concat("\"}");
+  
+  const char * body = json.c_str();
+
+  Serial.println("Tag GUID: " + tagGuid);
+
+  http.setContentType("application/json");
+
+  int status = http.put(
+    path,
+    body,
+    &response
+  );
+  
+  delay(200);
+  return status_is_ok(status);
+}
+
+bool has_wifi_connection() {
+  return WiFi.status() == WL_CONNECTED;
+}
+
+void try_requests() {
+  String guid = "";
+  bool statusIsOk = false;
+
+  while(!guid_stack.empty()) {
+    guid = guid_stack.top();
+    statusIsOk = make_put_request(guid);
+    delay(500);
+
+    if(statusIsOk)
+      guid_stack.pop();
+  }
+}
+
+void show_tag_uid() {
+  //Show UID on serial monitor
+  Serial.println();
+  Serial.print("UID tag :");
+  String content = "";
+
+  for (byte i = 0; i < mfrc522.uid.size; i++)
+  {
+    Serial.print(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " ");
+    Serial.print(mfrc522.uid.uidByte[i], HEX);
+    content.concat(String(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " "));
+    content.concat(String(mfrc522.uid.uidByte[i], HEX));
+  }
+
+  content.toUpperCase();
+  lcd.setCursor(0, 1);
+  lcd.print(content);
+  Serial.println();
+
+  tone(BUZZ_PIN, 700, 1000);
+}
+
+bool guid_is_valid(String guid) {
+  bool isValid = true;
+  guid.replace("-", "");
+  byte len = guid.length();
+  const char * data = guid.c_str();
+
+  for(byte i = 0; i < len; i++) {
+    if(isHexadecimalDigit((int)data[i]))
+        continue;
+
+    isValid = !isValid;
+  }
+  
+  return isValid;
+}

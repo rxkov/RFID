@@ -2,6 +2,9 @@
 
 #include "settings.h"
 
+#include <stack>
+#include <regex.h>
+
 #include <MFRC522.h>
 #include <SPI.h>
 #include <Wire.h>

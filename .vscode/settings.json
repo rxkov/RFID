@@ -8,7 +8,8 @@
     "deque": "cpp",
     "unordered_map": "cpp",
     "vector": "cpp",
-    "initializer_list": "cpp"
+    "initializer_list": "cpp",
+    "stack": "cpp"
   },
   "terminal.integrated.env.linux": {
     "PATH": "/home/rox/.platformio/penv/bin:/home/rox/.platformio/penv:/home/rox/bin:/home/rox/.local/bin:/home/rox/bin:/home/rox/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games",

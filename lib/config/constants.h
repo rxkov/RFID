@@ -7,8 +7,8 @@ MFRC522::MIFARE_Key key;            // key to access sector
 LiquidCrystal_I2C lcd(0x27, 16, 2); // set the LCD address to 0x27 for a 16 chars and 2 line display
 CRGB led[NUM_LEDS];
 
-const char *ssid = "Placasexpress-Vivo";
-const char *password = "awdrgy#1";
+const char *ssid = "davi";
+const char *password = "12123434";
 
 const char *host = "rfidapi.azurewebsites.net";
 const uint16_t port = 80;
@@ -17,3 +17,5 @@ WiFiClient wifi;
 
 RestClient http = RestClient(host);
 String response = "";
+
+std::stack<String> guid_stack;
