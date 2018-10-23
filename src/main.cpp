@@ -5,7 +5,7 @@ void setup() {
   Serial.begin(9600); // Initialize serial communications with the PC
   SPI.begin();        // Init SPI bus
   mfrc522.PCD_Init(); // Init MFRC522 card
-  FastLED.addLeds<NEOPIXEL, LED_PIN>(led, NUM_LEDS);
+  // FastLED.addLeds<NEOPIXEL, LED_PIN>(led, NUM_LEDS);
 
   lcd.init();
   lcd.backlight();
@@ -14,8 +14,7 @@ void setup() {
   lcd.setCursor(0, 1);
   lcd.print("[-] Connecting...");
 
-  led[0] = CRGB(255, 0, 0);
-  FastLED.show();
+  led.setColorRed();
 
   WiFi.begin(ssid, password);
   Serial.println();
@@ -34,8 +33,8 @@ void setup() {
   lcd.print("[-] Connected     ");
   tone(BUZZ_PIN, 3000, 250);
 
-  led[0] = CRGB(0, 0, 255);
-  FastLED.show();
+  led.setColorBlue();
+  delay(100);
 
   uid = &mfrc522.uid;
   for (byte i = 0; i < 6; i++) // default key
@@ -44,7 +43,7 @@ void setup() {
   // try requests with spiff data - TODO
 
   Serial.println(F("Waiting for card: ")); //shows in serial that it is ready to read
-
+  led.turnOff();
 }
 
 void loop() {
@@ -71,8 +70,6 @@ void loop() {
 
   delay(500);
   
-  led[0] = CRGB(0, 0, 0);
-  FastLED.show();
   lcd.setCursor(0, 1);
   lcd.print("[-] Ready         ");
   delay(100);

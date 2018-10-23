@@ -75,8 +75,9 @@ bool status_is_ok(int status) {
   {
     Serial.println("Response status: " + String(status));
     Serial.println("Response: " + response);
-    led[0] = CRGB(0, 255, 0);
-    FastLED.show();
+    led.setColorGreen();
+    delay(100);
+    led.turnOff();
     response = "";
     return true;
     delay(1000);
@@ -85,8 +86,9 @@ bool status_is_ok(int status) {
   {
     Serial.println("Response status: " + String(status));
     Serial.println("Response error: " + response);
-    led[0] = CRGB(255, 0, 0);
-    FastLED.show();
+    led.setColorRed();
+    delay(100);
+    led.turnOff();
     response = "";
     return false;
     delay(1000);
@@ -155,6 +157,9 @@ void show_tag_uid() {
   Serial.println();
 
   tone(BUZZ_PIN, 700, 1000);
+  led.setColorYellow();
+  delay(50);
+  led.turnOff();
 }
 
 bool guid_is_valid(String guid) {

@@ -5,7 +5,8 @@ MFRC522::StatusCode status;         // status of operations
 MFRC522::MIFARE_Key key;            // key to access sector
 
 LiquidCrystal_I2C lcd(0x27, 16, 2); // set the LCD address to 0x27 for a 16 chars and 2 line display
-CRGB led[NUM_LEDS];
+// CRGB led[NUM_LEDS];
+Led led(0, 0, 0);
 
 const char *ssid = "davi";
 const char *password = "12123434";

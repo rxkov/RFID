@@ -9,7 +9,8 @@
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 
-#include <FastLED.h>
+// #include <FastLED.h>
+#include "Led.h"
 
 // libs for Wifi and Http requests
 #include <ESP8266WiFi.h>
