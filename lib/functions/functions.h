@@ -115,7 +115,7 @@ bool make_put_request(String tagGuid) {
     &response
   );
   
-  delay(200);
+  delay(1000);
   return status_is_ok(status);
 }
 
@@ -135,6 +135,7 @@ void try_requests() {
     if(statusIsOk)
       guid_stack.pop();
   }
+
 }
 
 void show_tag_uid() {
