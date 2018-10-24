@@ -32,7 +32,7 @@ void setup() {
 
   lcd.setCursor(0, 1);
   lcd.print("[-] Connected     ");
-  tone(BUZZ_PIN, 3000, 250);
+  // tone(BUZZ_PIN, 3000, 250);
 
   led.setColorBlue();
   delay(100);
@@ -54,6 +54,7 @@ void setup() {
     for(byte i = 0; i < 3; i++) {
         f.println("B879B285-9CEA-4169-A63D-9FEED291E575");
       }
+      f.println("B879B285-9CEA-4169-A63D-9FEED291G575");
     f .close();
   }
   
@@ -64,6 +65,13 @@ void setup() {
   if(f) {
     while(f.available()) {
       data = f.readStringUntil('\n');
+
+      if(!guid_is_valid(data)) {
+        Serial.printf("Invalid GUID: %s\n", data.c_str());
+        data = "";
+        continue;
+      }
+      
       Serial.printf("[%d]", request_count++);
       Serial.println(data);
 

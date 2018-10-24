@@ -8,8 +8,8 @@ LiquidCrystal_I2C lcd(0x27, 16, 2); // set the LCD address to 0x27 for a 16 char
 // CRGB led[NUM_LEDS];
 Led led(0, 0, 0);
 
-const char *ssid = "Davi";
-const char *password = "123456789";
+const char *ssid = "Placasexpress-Vivo";
+const char *password = "awdrgy#1";
 
 const char *host = "rfidapi.azurewebsites.net";
 const uint16_t port = 80;

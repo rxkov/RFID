@@ -170,14 +170,15 @@ bool guid_is_valid(String guid) {
   }
 
   guid.replace("-", "");
-  byte len = guid.length();
+  byte len = guid.length() -1;
+
   const char * data = guid.c_str();
 
   for(byte i = 0; i < len; i++) {
     if(isHexadecimalDigit((int)data[i]))
         continue;
 
-    isValid = !isValid;
+    return !isValid;
   }
   
   return isValid;
