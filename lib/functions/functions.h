@@ -70,26 +70,17 @@ String getTagGuid() {
   return guid;
 }
 
-bool status_is_ok(int status) {
-  if (status == OK)
-  {
-    Serial.println("Response status: " + String(status));
-    Serial.println("Response: " + response);
-    led.setColorGreen(30, 3);
-    response = "";
-    return true;
-  }
-  else 
-  {
-    Serial.println("Response status: " + String(status));
-    Serial.println("Response error: " + response);
-    led.setColorRed();
-    delay(100);
-    led.turnOff();
-    response = "";
-    return false;
-  }
+void show_response() {
+  Serial.println("Response status: " + String(status));
+  Serial.println("Response: " + response);
   
+  response = "";
+}
+
+bool status_is_ok(int status) {
+  show_response();
+    
+  return status == OK;
 }
 
 bool make_put_request(String tagGuid) {
@@ -170,7 +161,7 @@ bool guid_is_valid(String guid) {
   }
 
   guid.replace("-", "");
-  byte len = guid.length() -1;
+  byte len = guid.length() -1;  // remove newline terminator
 
   const char * data = guid.c_str();
 
@@ -182,4 +173,43 @@ bool guid_is_valid(String guid) {
   }
   
   return isValid;
+}
+
+bool has_card_present() {
+  return mfrc522.PICC_IsNewCardPresent() && mfrc522.PICC_ReadCardSerial();
+}
+
+// when file exists - read all lines and make request
+bool make_request_with_stored_guids(const char * path) {
+  if(SPIFFS.exists(path)) {
+    File f = SPIFFS.open(path, "r");
+
+    byte request_count = 1;
+    String data = "";
+    if(f) {
+      while(f.available()) {
+        data = f.readStringUntil('\n');
+
+        if(!guid_is_valid(data)) {
+          Serial.printf("Invalid GUID: %s\n", data.c_str());
+          data = "";
+          continue;
+        }
+
+        Serial.printf("[%d]", request_count++);
+        Serial.println(data);
+
+        if (!make_put_request(data))
+          guid_stack.push(data);
+        
+        data = "";
+      }
+
+      f.close();
+      if(SPIFFS.remove(path)) Serial.printf("%s removed.\n", path);
+      return true;
+    }
+    f.close();
+  } // if
+  return false;
 }

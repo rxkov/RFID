@@ -10,7 +10,8 @@
     "vector": "cpp",
     "initializer_list": "cpp",
     "stack": "cpp",
-    "*.tcc": "cpp"
+    "*.tcc": "cpp",
+    "fstream": "cpp"
   },
   "terminal.integrated.env.linux": {
     "PATH": "/home/rox/.platformio/penv/bin:/home/rox/.platformio/penv:/home/rox/bin:/home/rox/.local/bin:/home/rox/bin:/home/rox/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games",

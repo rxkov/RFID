@@ -20,3 +20,4 @@ RestClient http = RestClient(host);
 String response = "";
 
 std::stack<String> guid_stack;
+const char * pathGuid = "/data/guids.req";
