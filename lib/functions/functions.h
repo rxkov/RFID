@@ -75,12 +75,9 @@ bool status_is_ok(int status) {
   {
     Serial.println("Response status: " + String(status));
     Serial.println("Response: " + response);
-    led.setColorGreen();
-    delay(100);
-    led.turnOff();
+    led.setColorGreen(30, 3);
     response = "";
     return true;
-    delay(1000);
   }
   else 
   {
@@ -91,7 +88,6 @@ bool status_is_ok(int status) {
     led.turnOff();
     response = "";
     return false;
-    delay(1000);
   }
   
 }

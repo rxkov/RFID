@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <FS.h>
 #include "functions.h"
 
 void setup() {
@@ -40,7 +41,40 @@ void setup() {
   for (byte i = 0; i < 6; i++) // default key
     key.keyByte[i] = 0xFF;
 
+
+  const char * pathGuid = "/data/guids.req";
+  if(!SPIFFS.begin())
+    Serial.println(F("FILE begin error"));
+
+  File f = SPIFFS.open(pathGuid, "w");
+  
   // try requests with spiff data - TODO
+  // write some GUIDs for test purpose
+  if(f) {
+    for(byte i = 0; i < 3; i++) {
+        f.println("B879B285-9CEA-4169-A63D-9FEED291E575");
+      }
+    f .close();
+  }
+  
+  // read all lines of file and make request with it
+  f = SPIFFS.open(pathGuid, "r");
+  byte request_count = 1;
+  String data = "";
+  if(f) {
+    while(f.available()) {
+      data = f.readStringUntil('\n');
+      Serial.printf("[%d]", request_count++);
+      Serial.println(data);
+
+      if (!make_put_request(data))
+        guid_stack.push(data);
+      
+      data = "";
+    }
+    f.close();
+    if(SPIFFS.remove(pathGuid)) Serial.printf("%s removed\n.", pathGuid);
+  }
 
   try_requests();
   Serial.println(F("Requests done."));
@@ -52,29 +86,37 @@ void setup() {
 void loop() {
   if(has_wifi_connection()) try_requests();
   
+  lcd.setCursor(0, 0);
+  lcd.print("[-] R F I D     ");
   lcd.setCursor(0, 1);
   lcd.print("[-] Ready         ");
   
   // Look for new cards
   if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial()) return;
   
+  lcd.setCursor(0, 0);
+  lcd.print("[!] Reading [@]");
+
   delay(100);
-  
-  show_tag_uid();
 
   String guid = getTagGuid();
 
   if(!guid_is_valid(guid)) {
     Serial.println("Invalid GUID!");
+    lcd.setCursor(0, 1);
+    lcd.print("[!] Invalid GUID");
+    led.setColorRed(30, 3);
+    delay(1000);
     return;
   } 
+  
+  show_tag_uid();
+  delay(500);
 
-  if(has_wifi_connection()) {
-    make_put_request(guid);
-  } else {
+  if(!make_put_request(guid)) {
     guid_stack.push(guid);
-  }
+  } 
+
 
   delay(500);
-  
 }

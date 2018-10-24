@@ -29,9 +29,26 @@ void Led::setColorRed() {
   turnOn();
 }
 
+void Led::setColorRed(byte _delay, byte _repeat) {
+  for(byte i = 0; i < _repeat; i++) {
+    setColorRed();
+    delay(_delay);
+    turnOff();
+    delay(_delay);
+  }
+}
+
 void Led::setColorGreen() {
   setColor(0, 255, 0);
   turnOn();
+}
+void Led::setColorGreen(byte _delay, byte _repeat) {
+  for(byte i = 0; i < _repeat; i++) {
+    setColorGreen();
+    delay(_delay);
+    turnOff();
+    delay(_delay);
+  }
 }
 
 void Led::setColorBlue() {

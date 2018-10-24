@@ -17,7 +17,9 @@ class Led {
     void turnOff();
     void setColor(byte r, byte g, byte b);
     void setColorRed();
+    void setColorRed(byte _delay, byte _repeat);
     void setColorGreen();
+    void setColorGreen(byte _delay, byte _repeat);
     void setColorBlue();
 		void setColorYellow();
 
