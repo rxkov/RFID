@@ -112,15 +112,15 @@ bool has_wifi_connection() {
 
 void try_requests() {
   String guid = "";
-  bool statusIsOk = false;
 
   while(!guid_stack.empty()) {
     guid = guid_stack.top();
-    statusIsOk = make_put_request(guid);
-    delay(500);
+    
+    if(!has_wifi_connection()) break;
+    if(!make_put_request(guid)) continue;
 
-    if(statusIsOk)
-      guid_stack.pop();
+    delay(500);
+    guid_stack.pop();
   }
 
 }
