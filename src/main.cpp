@@ -45,20 +45,21 @@ void setup() {
   if(!SPIFFS.begin())
     Serial.println(F("FILE begin error"));
 
+  // try requests with spiff data - TODO
+  // write some GUIDs for test purpose
+  File f = SPIFFS.open(pathGuid, "w");
+  if(f) {
+    for(byte i = 0; i < 3; i++) {
+        f.println("B879B285-9CEA-4169-A63D-9FEED291E575");
+      }
+      f.println("B879B285-9CEA-4169-A63D-9FEED291G575");
+    f .close();
+  }
+
   if(!make_request_with_stored_guids(pathGuid)) {
     Serial.println(F("File not exists"));
   }
   
-  // try requests with spiff data - TODO
-  // write some GUIDs for test purpose
-  // if(f) {
-  //   for(byte i = 0; i < 3; i++) {
-  //       f.println("B879B285-9CEA-4169-A63D-9FEED291E575");
-  //     }
-  //     f.println("B879B285-9CEA-4169-A63D-9FEED291G575");
-  //   f .close();
-  // }
-
   Serial.println(F("Waiting for card: ")); //shows in serial that it is ready to read
   led.turnOff();
 }
