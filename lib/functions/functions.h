@@ -71,8 +71,8 @@ String getTagGuid() {
 }
 
 void show_response(int status) {
-  Serial.println("Response status: " + String(status));
-  Serial.println("Response: " + response);
+  Serial.printf("[-] Response status: %d\n", status);
+  Serial.printf("[-] Response: %s\n", response.c_str());
   
   response = "";
 }
@@ -92,7 +92,7 @@ bool make_put_request(String tagGuid) {
   
   const char * body = json.c_str();
 
-  Serial.println("Tag GUID: " + tagGuid);
+  Serial.printf("[-] Request with GUID: %s", tagGuid.c_str());
 
   http.setContentType("application/json");
 
@@ -196,8 +196,11 @@ bool make_request_with_stored_guids(const char * path) {
           continue;
         }
 
-        Serial.printf("[%d]", request_count++);
-        Serial.println(data);
+        Serial.printf(
+          "[#] auto-request(%d) with GUID: %s\n", 
+          request_count++, 
+          data.c_str()
+        );
 
         if (!make_put_request(data))
           guid_stack.push(data);
@@ -206,7 +209,7 @@ bool make_request_with_stored_guids(const char * path) {
       }
 
       f.close();
-      if(SPIFFS.remove(path)) Serial.printf("[!] File removed: \"%s\".\n", path);
+      if(SPIFFS.remove(path)) Serial.printf("[!] File removed: \"%s\"\n", path);
       return true;
     }
     f.close();
