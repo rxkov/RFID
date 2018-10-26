@@ -43,8 +43,9 @@ void setup() {
   if(!SPIFFS.begin())
     Serial.println(F("FILE begin error"));
 
-  if(!SPIFFS.exists(pathGuid)) {
-    File f = SPIFFS.open(pathGuid, "w");
+  if(!SPIFFS.exists(path_guid_req)) {
+    File f = SPIFFS.open(path_guid_req, "w");
+
     if(f) {
       for(byte i = 0; i < 3; i++) {
           f.println("B879B285-9CEA-4169-A63D-9FEED291E575");
@@ -53,9 +54,13 @@ void setup() {
       f .close();
     }
 
-    if(!make_request_with_stored_guids(pathGuid)) {
+    if(!make_auto_requests(path_guid_req)) {
       Serial.println(F("[!] File not exists"));
     }
+
+  } else {
+    if(SPIFFS.remove(path_guid_req)) 
+      Serial.printf("[!] File removed: \"%s\"\n", path_guid_req);
   }
   
   Serial.println(F("[-] Waiting for card: ")); //shows in serial that it is ready to read
@@ -93,7 +98,8 @@ void loop() {
   delay(500);
 
   if(!make_put_request(guid)) {
-    guid_stack.push(guid);
+    // guid_stack.push(guid);
+    add_guid(path_guid_tmp, guid.c_str());
   } 
 
   led.setColorGreen(30, 3);

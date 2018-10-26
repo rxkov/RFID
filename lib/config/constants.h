@@ -17,5 +17,5 @@ const uint16_t port = 80;
 RestClient http = RestClient(host);
 String response = "";
 
-std::stack<String> guid_stack;
-const char * pathGuid = "/data/guids.req";
+const char * path_guid_req = "/data/guids.req";
+const char * path_guid_tmp = "/data/guids.tmp";

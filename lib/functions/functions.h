@@ -72,7 +72,12 @@ String getTagGuid() {
 
 void show_response(int status) {
   Serial.printf("[-] Response status: %d\n", status);
-  Serial.printf("[-] Response: %s\n", response.c_str());
+  Serial.printf(
+    "[-] Response: %s\n", 
+    response.length() != 0 
+      ? response.c_str()
+      : "void"
+  );
   
   response = "";
 }
@@ -92,7 +97,7 @@ bool make_put_request(String tagGuid) {
   
   const char * body = json.c_str();
 
-  Serial.printf("[-] Request with GUID: %s", tagGuid.c_str());
+  Serial.printf("[-] Request with GUID: %s\n", tagGuid.c_str());
 
   http.setContentType("application/json");
 
@@ -102,52 +107,12 @@ bool make_put_request(String tagGuid) {
     &response
   );
   
-  delay(1000);
+  delay(50);
   return status_is_ok(status);
 }
 
 bool has_wifi_connection() {
   return WiFi.status() == WL_CONNECTED;
-}
-
-void try_requests() {
-  String guid = "";
-
-  while(!guid_stack.empty()) {
-    guid = guid_stack.top();
-    
-    if(!has_wifi_connection()) break;
-    if(!make_put_request(guid)) continue;
-
-    delay(500);
-    guid_stack.pop();
-  }
-
-}
-
-void show_tag_uid() {
-  //Show UID on serial monitor
-  Serial.println();
-  Serial.print("UID tag :");
-  String content = "";
-
-  for (byte i = 0; i < mfrc522.uid.size; i++)
-  {
-    Serial.print(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " ");
-    Serial.print(mfrc522.uid.uidByte[i], HEX);
-    content.concat(String(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " "));
-    content.concat(String(mfrc522.uid.uidByte[i], HEX));
-  }
-
-  content.toUpperCase();
-  lcd.setCursor(0, 1);
-  lcd.print(content);
-  Serial.println();
-
-  tone(BUZZ_PIN, 700, 1000);
-  led.setColorYellow();
-  delay(50);
-  led.turnOff();
 }
 
 bool guid_is_valid(String guid) {
@@ -175,37 +140,106 @@ bool guid_is_valid(String guid) {
   return isValid;
 }
 
+/*******************************************************
+  * Verifica se arquivo tmp existe
+  * se nao existir criar um
+  * se existir, adicionar no final do arquivo cada guid. 
+  * ***************************************************/
+void add_guid(const char * path, const char * guid) {
+  const char * mode = SPIFFS.exists(path) ? "a" : "w";
+  
+  File f = SPIFFS.open(path, mode);
+
+  if(f) {
+    f.println(guid);
+    Serial.printf("[+] %s saved with %s mode\n", guid, mode);
+  }
+  
+  f.close();
+}
+
+void move_files_tmp_to_req() {
+  String guid = "";
+  File f = SPIFFS.open(path_guid_tmp, "r");
+
+  if(f) {
+    while(f.available()) {
+      guid = f.readStringUntil('\n');
+        
+      if(!guid_is_valid(guid)) {
+        Serial.printf("[!] Invalid GUID: %s\n", guid.c_str());
+        guid = "";
+        continue;
+      }
+
+      add_guid(path_guid_req, guid.c_str());
+      guid = "";
+    }
+  }
+
+  f.close();
+  if(SPIFFS.remove(path_guid_tmp)) 
+    Serial.printf("[!] File removed: \"%s\"\n", path_guid_tmp);
+}
+
+void show_tag_uid() {
+  //Show UID on serial monitor
+  Serial.println();
+  Serial.print("UID tag :");
+  String content = "";
+
+  for (byte i = 0; i < mfrc522.uid.size; i++)
+  {
+    Serial.print(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " ");
+    Serial.print(mfrc522.uid.uidByte[i], HEX);
+    content.concat(String(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " "));
+    content.concat(String(mfrc522.uid.uidByte[i], HEX));
+  }
+
+  content.toUpperCase();
+  lcd.setCursor(0, 1);
+  lcd.print(content);
+  Serial.println();
+
+  tone(BUZZ_PIN, 700, 1000);
+  led.setColorYellow();
+  delay(50);
+  led.turnOff();
+}
+
 bool has_card_present() {
   return mfrc522.PICC_IsNewCardPresent() && mfrc522.PICC_ReadCardSerial();
 }
 
 // when file exists - read all lines and make request
-bool make_request_with_stored_guids(const char * path) {
+bool make_auto_requests(const char * path) {
   if(SPIFFS.exists(path)) {
     File f = SPIFFS.open(path, "r");
 
     byte request_count = 1;
-    String data = "";
+    String guid = "";
     if(f) {
       while(f.available()) {
-        data = f.readStringUntil('\n');
+        guid = f.readStringUntil('\n');
 
-        if(!guid_is_valid(data)) {
-          Serial.printf("[!] Invalid GUID: %s\n", data.c_str());
-          data = "";
+        if(!guid_is_valid(guid)) {
+          Serial.printf("[!] Invalid GUID: %s\n", guid.c_str());
+          guid = "";
           continue;
         }
 
         Serial.printf(
           "[#] auto-request(%d) with GUID: %s\n", 
           request_count++, 
-          data.c_str()
+          guid.c_str()
         );
 
-        if (!make_put_request(data))
-          guid_stack.push(data);
+        if (!make_put_request(guid)) {
+          add_guid(path_guid_tmp, guid.c_str());
+          // guid_stack.push(guid);
+        }
         
-        data = "";
+        guid = "";
       }
 
       f.close();
@@ -215,4 +249,19 @@ bool make_request_with_stored_guids(const char * path) {
     f.close();
   } // if
   return false;
+}
+
+/* verificar se o arq temp existe 
+ * e armazenar tudo no arq de guids */
+void try_requests() {
+  
+  if(SPIFFS.exists(path_guid_tmp)) {
+    move_files_tmp_to_req(); 
+    return;
+  }
+
+  if(SPIFFS.exists(path_guid_req)) {
+    make_auto_requests(path_guid_req);
+  }
+
 }

@@ -42,6 +42,7 @@ void Led::setColorGreen() {
   setColor(0, 255, 0);
   turnOn();
 }
+
 void Led::setColorGreen(byte _delay, byte _repeat) {
   for(byte i = 0; i < _repeat; i++) {
     setColorGreen();
