@@ -6,7 +6,6 @@ void setup() {
   Serial.begin(9600); // Initialize serial communications with the PC
   SPI.begin();        // Init SPI bus
   mfrc522.PCD_Init(); // Init MFRC522 card
-  // FastLED.addLeds<NEOPIXEL, LED_PIN>(led, NUM_LEDS);
 
   lcd.init();
   lcd.backlight();
@@ -27,13 +26,13 @@ void setup() {
   }
   Serial.println();
 
-  Serial.print("Connected, IP address: ");
+  Serial.print("[-] Connected, IP address: ");
   Serial.println(WiFi.localIP());
 
   lcd.setCursor(0, 1);
   delay(100);
   lcd.print("[-] Connected     ");
-  // tone(BUZZ_PIN, 3000, 250);
+  tone(BUZZ_PIN, 3000, 250);
 
   led.setColorBlue();
 
@@ -57,10 +56,10 @@ void setup() {
   }
 
   if(!make_request_with_stored_guids(pathGuid)) {
-    Serial.println(F("File not exists"));
+    Serial.println(F("[!] File not exists"));
   }
   
-  Serial.println(F("Waiting for card: ")); //shows in serial that it is ready to read
+  Serial.println(F("[-] Waiting for card: ")); //shows in serial that it is ready to read
   led.turnOff();
 }
 
@@ -83,11 +82,11 @@ void loop() {
   String guid = getTagGuid();
 
   if(!guid_is_valid(guid)) {
-    Serial.println("Invalid GUID!");
+    Serial.println("[!] Invalid GUID!");
     lcd.setCursor(0, 1);
     lcd.print("[!] Invalid GUID");
     led.setColorRed(30, 3);
-    delay(1000);
+    delay(500);
     return;
   } 
   
@@ -98,5 +97,5 @@ void loop() {
     guid_stack.push(guid);
   } 
 
-  delay(500);
+  led.setColorGreen(30, 3);
 }

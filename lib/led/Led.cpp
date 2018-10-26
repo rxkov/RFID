@@ -5,7 +5,7 @@ Led::Led(byte r, byte g, byte b) {
   _g = g;
   _b = b;
   
-   FastLED.addLeds<NEOPIXEL, LED_PIN>(_led, NUM_LEDS);
+  FastLED.addLeds<NEOPIXEL, LED_PIN>(_led, NUM_LEDS);
 }
 
 void Led::turnOn() {

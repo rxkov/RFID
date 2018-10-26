@@ -14,7 +14,6 @@
 
 // libs for Wifi and Http requests
 #include <ESP8266WiFi.h>
-#include <WiFiClient.h>
 #include "RestClient.h"
 
 #include "constants.h"

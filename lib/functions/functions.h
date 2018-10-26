@@ -70,7 +70,7 @@ String getTagGuid() {
   return guid;
 }
 
-void show_response() {
+void show_response(int status) {
   Serial.println("Response status: " + String(status));
   Serial.println("Response: " + response);
   
@@ -78,7 +78,7 @@ void show_response() {
 }
 
 bool status_is_ok(int status) {
-  show_response();
+  show_response(status);
     
   return status == OK;
 }
@@ -191,7 +191,7 @@ bool make_request_with_stored_guids(const char * path) {
         data = f.readStringUntil('\n');
 
         if(!guid_is_valid(data)) {
-          Serial.printf("Invalid GUID: %s\n", data.c_str());
+          Serial.printf("[!] Invalid GUID: %s\n", data.c_str());
           data = "";
           continue;
         }
@@ -206,7 +206,7 @@ bool make_request_with_stored_guids(const char * path) {
       }
 
       f.close();
-      if(SPIFFS.remove(path)) Serial.printf("%s removed.\n", path);
+      if(SPIFFS.remove(path)) Serial.printf("[!] File removed: \"%s\".\n", path);
       return true;
     }
     f.close();

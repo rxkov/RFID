@@ -3,10 +3,11 @@
 #define LED_H_
 
 #define FASTLED_ESP8266_RAW_PIN_ORDER
-#define COLOR_ORDER RGB
 
 #define NUM_LEDS 1
 #define LED_PIN D3
+
+#define COLOR_ORDER RGB
 
 #include "FastLED.h"
 
