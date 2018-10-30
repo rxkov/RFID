@@ -23,6 +23,7 @@ class Led {
     void setColorGreen(byte _delay, byte _repeat);
     void setColorBlue();
 		void setColorYellow();
+    void setColorYellow(byte _delay, byte _repeat);
 
     CRGB _led[NUM_LEDS];
   private:

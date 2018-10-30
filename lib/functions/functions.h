@@ -2,6 +2,13 @@
 
 #include "deps.h"
 
+String remove_endline(String guid) {
+  if(guid.length() >= GUID_SIZE) 
+    return guid.substring(0, GUID_SIZE);
+
+  return guid;
+}
+
 void readBytesFromBlock(byte blockAddr, byte * bufferGuid) {
   byte buffer[BUFFER_SIZE];
   byte bufferSize = sizeof(buffer);
@@ -64,7 +71,7 @@ String getTagGuid() {
 
   extractDataFromTag(buffer);
 
-  for(byte i = 0; i < 36; i++) 
+  for(byte i = 0; i < GUID_SIZE; i++) 
     guid.concat(char(buffer[i]));
 
   return guid;
@@ -88,16 +95,18 @@ bool status_is_ok(int status) {
   return status == OK;
 }
 
-bool make_put_request(String tagGuid) {
+bool make_put_request(String guid) {
   const char * path = "/api/v1/tags";
   
   String json = "{\"IdEstacao\": \"46EB6B58-5D01-486B-B507-7FE01B2AB122\", \"IdTag\": \"";
-  json.concat(tagGuid);
+  json.concat(guid);
   json.concat("\"}");
+
+  Serial.println("[-] Request JSON: " + json);
   
   const char * body = json.c_str();
 
-  Serial.printf("[-] Request with GUID: %s\n", tagGuid.c_str());
+  Serial.println("[-] Request with GUID: " + guid);
 
   http.setContentType("application/json");
 
@@ -107,7 +116,7 @@ bool make_put_request(String tagGuid) {
     &response
   );
   
-  delay(50);
+  delay(500);
   return status_is_ok(status);
 }
 
@@ -126,7 +135,7 @@ bool guid_is_valid(String guid) {
   }
 
   guid.replace("-", "");
-  byte len = guid.length() -1;  // remove newline terminator
+  byte len = guid.length();
 
   const char * data = guid.c_str();
 
@@ -145,14 +154,24 @@ bool guid_is_valid(String guid) {
   * se nao existir criar um
   * se existir, adicionar no final do arquivo cada guid. 
   * ***************************************************/
-void add_guid(const char * path, const char * guid) {
+void add_guid_to_file(const char * path, String guid) {
   const char * mode = SPIFFS.exists(path) ? "a" : "w";
   
   File f = SPIFFS.open(path, mode);
 
+  guid = remove_endline(guid);
+  
   if(f) {
     f.println(guid);
-    Serial.printf("[+] %s saved with %s mode\n", guid, mode);
+    Serial.println(
+      "[+] " 
+      + String(guid) 
+      + " saved with '" 
+      + String(mode) 
+      + "' mode in " 
+      + String(path) 
+      + " file\n"
+      );
   }
   
   f.close();
@@ -165,21 +184,27 @@ void move_files_tmp_to_req() {
   if(f) {
     while(f.available()) {
       guid = f.readStringUntil('\n');
-        
+      guid = remove_endline(guid);
+
       if(!guid_is_valid(guid)) {
-        Serial.printf("[!] Invalid GUID: %s\n", guid.c_str());
+        Serial.print("[!] Invalid GUID: ");
+        Serial.println(guid);
         guid = "";
         continue;
       }
 
-      add_guid(path_guid_req, guid.c_str());
+      add_guid_to_file(path_guid_req, guid);
       guid = "";
     }
   }
 
   f.close();
-  if(SPIFFS.remove(path_guid_tmp)) 
-    Serial.printf("[!] File removed: \"%s\"\n", path_guid_tmp);
+  if(SPIFFS.remove(path_guid_tmp)) {
+    Serial.print("[!] File \"");
+    Serial.print(path_guid_tmp);
+    Serial.println("\" removed:");
+
+  }
 }
 
 void show_tag_uid() {
@@ -221,33 +246,38 @@ bool make_auto_requests(const char * path) {
     if(f) {
       while(f.available()) {
         guid = f.readStringUntil('\n');
+        guid = remove_endline(guid);
 
         if(!guid_is_valid(guid)) {
-          Serial.printf("[!] Invalid GUID: %s\n", guid.c_str());
+          Serial.print("[!] Invalid GUID: ");
+          Serial.println(guid);
           guid = "";
           continue;
         }
 
-        Serial.printf(
-          "[#] auto-request(%d) with GUID: %s\n", 
-          request_count++, 
-          guid.c_str()
-        );
+        Serial.print("[-] Auto-request(");
+        Serial.print(String(request_count++));
+        Serial.print(") with GUID: ");
+        Serial.println(guid);
 
         if (!make_put_request(guid)) {
-          add_guid(path_guid_tmp, guid.c_str());
-          // guid_stack.push(guid);
+          add_guid_to_file(path_guid_tmp, guid);
         }
         
         guid = "";
       }
 
       f.close();
-      if(SPIFFS.remove(path)) Serial.printf("[!] File removed: \"%s\"\n", path);
+      if(SPIFFS.remove(path)) {
+        Serial.print("[!] File \"");
+        Serial.print(path);
+        Serial.println("\" removed");
+      }
       return true;
     }
     f.close();
-  } // if
+
+  } // if exists
   return false;
 }
 
@@ -256,11 +286,13 @@ bool make_auto_requests(const char * path) {
 void try_requests() {
   
   if(SPIFFS.exists(path_guid_tmp)) {
-    move_files_tmp_to_req(); 
+    led.setColorYellow(30, 3);
+    move_files_tmp_to_req();
     return;
   }
 
   if(SPIFFS.exists(path_guid_req)) {
+    led.setColorYellow(30, 3);
     make_auto_requests(path_guid_req);
   }
 

@@ -40,29 +40,12 @@ void setup() {
   for (byte i = 0; i < 6; i++) key.keyByte[i] = 0xFF;
 
   // starts SPIFFS
-  if(!SPIFFS.begin())
+  if(!SPIFFS.begin()) {
     Serial.println(F("FILE begin error"));
-
-  if(!SPIFFS.exists(path_guid_req)) {
-    File f = SPIFFS.open(path_guid_req, "w");
-
-    if(f) {
-      for(byte i = 0; i < 3; i++) {
-          f.println("B879B285-9CEA-4169-A63D-9FEED291E575");
-        }
-        f.println("B879B285-9CEA-4169-A63D-9FEED291G575");
-      f .close();
-    }
-
-    if(!make_auto_requests(path_guid_req)) {
-      Serial.println(F("[!] File not exists"));
-    }
-
-  } else {
-    if(SPIFFS.remove(path_guid_req)) 
-      Serial.printf("[!] File removed: \"%s\"\n", path_guid_req);
   }
-  
+
+  try_requests();
+
   Serial.println(F("[-] Waiting for card: ")); //shows in serial that it is ready to read
   led.turnOff();
 }
@@ -90,7 +73,7 @@ void loop() {
     lcd.setCursor(0, 1);
     lcd.print("[!] Invalid GUID");
     led.setColorRed(30, 3);
-    delay(500);
+    delay(100);
     return;
   } 
   
@@ -98,8 +81,7 @@ void loop() {
   delay(500);
 
   if(!make_put_request(guid)) {
-    // guid_stack.push(guid);
-    add_guid(path_guid_tmp, guid.c_str());
+    add_guid_to_file(path_guid_tmp, guid);
   } 
 
   led.setColorGreen(30, 3);

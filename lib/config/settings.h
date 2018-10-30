@@ -9,3 +9,4 @@
 
 // TAG
 #define BUFFER_SIZE 18
+#define GUID_SIZE 36

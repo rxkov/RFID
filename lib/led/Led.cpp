@@ -61,3 +61,12 @@ void Led::setColorYellow() {
 	setColor(255, 175, 0);
 	turnOn();
 }
+
+void Led::setColorYellow(byte _delay, byte _repeat) {
+  for(byte i = 0; i < _repeat; i++) {
+    setColorYellow();
+    delay(_delay);
+    turnOff();
+    delay(_delay);
+  }
+}
