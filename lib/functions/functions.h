@@ -106,8 +106,6 @@ bool make_put_request(String guid) {
   
   const char * body = json.c_str();
 
-  Serial.println("[-] Request with GUID: " + guid);
-
   http.setContentType("application/json");
 
   int status = http.put(
