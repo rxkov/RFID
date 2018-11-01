@@ -78,7 +78,7 @@ String getTagGuid() {
 }
 
 void show_response(int status) {
-  Serial.printf("[-] Response status: %d\n", status);
+  Serial.printf("[-] Status code: %d\n", status);
   Serial.printf(
     "[-] Response: %s\n", 
     response.length() != 0 
@@ -114,7 +114,7 @@ bool make_put_request(String guid) {
     &response
   );
   
-  delay(500);
+  delay(1500);
   return status_is_ok(status);
 }
 
@@ -201,7 +201,6 @@ void move_files_tmp_to_req() {
     Serial.print("[!] File \"");
     Serial.print(path_guid_tmp);
     Serial.println("\" removed:");
-
   }
 }
 
@@ -263,6 +262,8 @@ bool make_auto_requests(const char * path) {
         }
         
         guid = "";
+
+        led.setColorYellow(30, 3);
       }
 
       f.close();
@@ -284,13 +285,11 @@ bool make_auto_requests(const char * path) {
 void try_requests() {
   
   if(SPIFFS.exists(path_guid_tmp)) {
-    led.setColorYellow(30, 3);
     move_files_tmp_to_req();
     return;
   }
 
   if(SPIFFS.exists(path_guid_req)) {
-    led.setColorYellow(30, 3);
     make_auto_requests(path_guid_req);
   }
 

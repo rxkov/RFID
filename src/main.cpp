@@ -48,18 +48,22 @@ void setup() {
 
   Serial.println(F("[-] Waiting for card: ")); //shows in serial that it is ready to read
   led.turnOff();
+  
 }
 
 void loop() {
-  if(has_wifi_connection()) try_requests();
-  
   lcd.setCursor(0, 0);
   lcd.print("[-] R F I D     ");
   lcd.setCursor(0, 1);
   lcd.print("[-] Ready         ");
   
+  if(!has_card_present() && has_wifi_connection()) {
+    try_requests();
+    return;
+  } 
+  
   // Look for new cards
-  if (!has_card_present()) return;
+  // if (!has_card_present()) return;
   
   lcd.setCursor(0, 0);
   lcd.print("[!] Reading [@]");
@@ -82,6 +86,7 @@ void loop() {
 
   if(!make_put_request(guid)) {
     add_guid_to_file(path_guid_tmp, guid);
+    led.setColorRed(30, 3);
   } 
 
   led.setColorGreen(30, 3);
